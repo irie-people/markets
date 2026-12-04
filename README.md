@@ -12,7 +12,7 @@ The point of the tie: the same few hundred people sit on the boards of the compa
 - **Companies:** Wikipedia's lists of the S&P 500 companies and of the largest US companies by revenue.
 - **Markets:** each market names its sources (industry trackers, regulators' statistics, company filings, trade press), with the date of each figure and how sure it is.
 
-The data was read on 2026-11-09, and the Education markets on 2026-11-25: who sells the textbooks to US schools, who writes them, who picks them and who sets the standards they are written to.
+The data was read on 2026-11-09, and the Education markets on 2026-11-25: who sells the textbooks to US schools, who writes them, who picks them and who sets the standards they are written to. The stablecoin market was read again on 2026-12-04, straight from DefiLlama's API.
 
 ## The people in it
 
