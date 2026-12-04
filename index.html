@@ -523,7 +523,7 @@ button.clickable:focus-visible, button.pill:focus-visible { outline-offset: 1px;
 </header>
 
 <main class="panes">
-  <section class="pane pane-markets is-on" data-pane="markets" aria-labelledby="h-markets">
+  <section class="pane pane-markets is-on" id="pane-markets" data-pane="markets" aria-labelledby="h-markets">
     <div class="pane-head">
       <h2 id="h-markets" class="eyebrow">Markets</h2>
       <span class="count" id="markets-count"></span>
@@ -532,7 +532,7 @@ button.clickable:focus-visible, button.pill:focus-visible { outline-offset: 1px;
     <div id="tree" class="tree" role="tree" aria-labelledby="h-markets"></div>
   </section>
 
-  <section class="pane pane-boards" data-pane="boards" aria-labelledby="h-boards">
+  <section class="pane pane-boards" id="pane-boards" data-pane="boards" aria-labelledby="h-boards">
     <div class="pane-head">
       <h2 id="h-boards" class="eyebrow">Boards</h2>
       <label class="select">
@@ -565,10 +565,10 @@ button.clickable:focus-visible, button.pill:focus-visible { outline-offset: 1px;
     </div>
   </section>
 
-  <aside class="pane pane-details" data-pane="details" aria-label="Details">
+  <section class="pane pane-details" id="pane-details" data-pane="details" aria-label="Details">
     <nav id="trail" class="trail" aria-label="Where you have been" hidden></nav>
     <div id="details" class="details" tabindex="-1"></div>
-  </aside>
+  </section>
 </main>
 
 <svg id="threads" class="threads" aria-hidden="true"></svg>
@@ -586,11 +586,11 @@ button.clickable:focus-visible, button.pill:focus-visible { outline-offset: 1px;
   </details>
 </footer>
 
-<nav class="tabs" aria-label="Panes">
-  <button class="tab is-on" data-pane="markets" type="button">Markets</button>
-  <button class="tab" data-pane="boards" type="button">Boards</button>
-  <button class="tab" data-pane="details" type="button">Details</button>
-</nav>
+<div class="tabs" role="tablist" aria-label="Panes">
+  <button class="tab is-on" id="tab-markets" role="tab" aria-selected="true" aria-controls="pane-markets" data-pane="markets" type="button">Markets</button>
+  <button class="tab" id="tab-boards" role="tab" aria-selected="false" aria-controls="pane-boards" tabindex="-1" data-pane="boards" type="button">Boards</button>
+  <button class="tab" id="tab-details" role="tab" aria-selected="false" aria-controls="pane-details" tabindex="-1" data-pane="details" type="button">Details</button>
+</div>
 
 <section id="explorer" class="explorer" hidden aria-label="Board explorer">
   <header class="x-bar">
@@ -2003,14 +2003,47 @@ button.clickable:focus-visible, button.pill:focus-visible { outline-offset: 1px;
   });
 
   // ---------- panes (phone) ----------
+  // On a phone the panes take turns, switched by the bar at the foot, a tablist as in the W3C's Tabs pattern:
+  // the selected tab is the one tab stop, Left and Right move along the bar and wrap, Home and End go to its
+  // ends, and a tab shows its pane as it gets focus, since panes show at once. The panes are tab panels, named
+  // by their tabs, only while the bar shows; side by side they are regions named by their own headings.
+  const tabsEl = $(".tabs");
+  const tabEls = $$(".tab", tabsEl);
+  const paneLabels = new Map($$(".pane").map((p) => [p, p.getAttribute("aria-labelledby")]));
   function setPane(name) {
     state.pane = name;
-    $$(".tab").forEach((t) => t.classList.toggle("is-on", t.dataset.pane === name));
+    tabEls.forEach((t) => {
+      const on = t.dataset.pane === name;
+      t.classList.toggle("is-on", on);
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
     $$(".pane").forEach((p) => p.classList.toggle("is-on", p.dataset.pane === name));
     if (name === "boards") fit();
   }
-  $$(".tab").forEach((t) => t.addEventListener("click", () => setPane(t.dataset.pane)));
-  phone.addEventListener("change", () => { fit(); scheduleThreads(false); });
+  function paneRoles() {
+    paneLabels.forEach((heading, p) => {
+      if (phone.matches) {
+        p.setAttribute("role", "tabpanel");
+        p.setAttribute("aria-labelledby", "tab-" + p.dataset.pane);
+      } else {
+        p.removeAttribute("role");
+        if (heading) p.setAttribute("aria-labelledby", heading); else p.removeAttribute("aria-labelledby");
+      }
+    });
+  }
+  tabEls.forEach((t) => t.addEventListener("click", () => setPane(t.dataset.pane)));
+  tabsEl.addEventListener("keydown", (e) => {
+    const i = tabEls.indexOf(document.activeElement);
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabEls.length - 1 }[e.key];
+    if (i < 0 || to === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const t = tabEls[(to + tabEls.length) % tabEls.length];
+    setPane(t.dataset.pane);
+    t.focus();
+  });
+  paneRoles();
+  phone.addEventListener("change", () => { paneRoles(); fit(); scheduleThreads(false); });
 
   // ======================= explorer: a full-screen board map, built one company at a time =======================
   // Add a company and its board fans out around it; a director on two boards on the map ties them together.
